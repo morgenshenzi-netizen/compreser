@@ -4,7 +4,7 @@ import { useTheme } from "../hooks/useTheme.jsx";
 import SantaHat from "./SantaHat.jsx";
 import { isChristmas } from "../config.js";
 import {
-  SunIcon, MoonIcon, ChevronDown, ChevronRight, BoxIcon,
+  SunIcon, MoonIcon, ChevronDown, ChevronRight, BoxIcon, MenuIcon, CloseIcon,
   ToolImage, ToolVideo, ToolList, ToolResize,
 } from "../icons.jsx";
 
@@ -18,22 +18,34 @@ const TOOLS = [
 export default function Navbar() {
   const { dark, toggle } = useTheme();
   const { pathname } = useLocation();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(false); // desktop "Our Tools" card
+  const [menu, setMenu] = useState(false); // phone menu
+  const [toolsOpen, setToolsOpen] = useState(false); // "Tools" list inside the phone menu
   const [pulls, setPulls] = useState(0); // every click restarts the pull animation
   const wrap = useRef(null);
+  const header = useRef(null);
   const closeTimer = useRef(null);
 
   useEffect(() => {
     setOpen(false);
+    setMenu(false);
+    setToolsOpen(false);
   }, [pathname]);
 
   useEffect(() => {
-    const onDown = (e) => wrap.current && !wrap.current.contains(e.target) && setOpen(false);
-    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    const onDown = (e) => {
+      if (wrap.current && !wrap.current.contains(e.target)) setOpen(false);
+      if (header.current && !header.current.contains(e.target)) setMenu(false);
+    };
+    const onKey = (e) => {
+      if (e.key === "Escape") { setOpen(false); setMenu(false); }
+    };
     document.addEventListener("mousedown", onDown);
+    document.addEventListener("touchstart", onDown, { passive: true });
     document.addEventListener("keydown", onKey);
     return () => {
       document.removeEventListener("mousedown", onDown);
+      document.removeEventListener("touchstart", onDown);
       document.removeEventListener("keydown", onKey);
     };
   }, []);
@@ -43,47 +55,61 @@ export default function Navbar() {
 
   const toolsActive = pathname.startsWith("/converter") || pathname.startsWith("/resizer");
   const pull = () => { setPulls((n) => n + 1); toggle(); };
+  const cls = ({ isActive }) => (isActive ? "on" : "");
 
   return (
-    <header className="nav">
+    <header className="nav" ref={header}>
       <Link to="/" className="logo">
         {isChristmas() && <SantaHat />}
         <span>Compreser</span>
       </Link>
 
-      <nav className="links">
-        <NavLink to="/" end className={({ isActive }) => (isActive ? "on" : "")}>Home</NavLink>
+      <div className="nav-right">
+        {/* wide screens */}
+        <nav className="links">
+          <NavLink to="/" end className={cls}>Home</NavLink>
 
-        <div className="tools-wrap" ref={wrap} onMouseEnter={openNow} onMouseLeave={closeSoon}>
-          <button
-            className={"tools-btn" + (toolsActive || open ? " on" : "")}
-            onClick={openNow}
-            aria-expanded={open}
-            aria-haspopup="true"
-          >
-            Tools <ChevronDown size={16} />
-          </button>
+          <div className="tools-wrap" ref={wrap} onMouseEnter={openNow} onMouseLeave={closeSoon}>
+            <button
+              className={"tools-btn" + (toolsActive || open ? " on" : "")}
+              onClick={openNow}
+              aria-expanded={open}
+              aria-haspopup="true"
+            >
+              Tools <ChevronDown size={16} />
+            </button>
 
-          <div className={"tools-menu" + (open ? " show" : "")} role="menu">
-            <h3><BoxIcon /> Our Tools</h3>
-            <ul>
-              {TOOLS.map((t) => (
-                <li key={t.title}>
-                  <Link to={t.to} role="menuitem">
-                    <span className="t-ico">{t.icon}</span>
-                    <span className="t-txt"><b>{t.title}</b><small>{t.sub}</small></span>
-                    <ChevronRight size={22} />
-                  </Link>
-                </li>
-              ))}
-            </ul>
-            <div className="menu-clouds" />
+            <div className={"tools-menu" + (open ? " show" : "")} role="menu">
+              <h3><BoxIcon /> Our Tools</h3>
+              <ul>
+                {TOOLS.map((t) => (
+                  <li key={t.title}>
+                    <Link to={t.to} role="menuitem">
+                      <span className="t-ico">{t.icon}</span>
+                      <span className="t-txt"><b>{t.title}</b><small>{t.sub}</small></span>
+                      <ChevronRight size={22} />
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+              <div className="menu-clouds" />
+            </div>
           </div>
-        </div>
 
-        <NavLink to="/how-it-works" className={({ isActive }) => (isActive ? "on" : "")}>How it Works</NavLink>
-        <NavLink to="/docs" className={({ isActive }) => (isActive ? "on" : "")}>Docs</NavLink>
-        <NavLink to="/contact" className={({ isActive }) => (isActive ? "on" : "")}>Contact</NavLink>
+          <NavLink to="/how-it-works" className={cls}>How it Works</NavLink>
+          <NavLink to="/docs" className={cls}>Docs</NavLink>
+          <NavLink to="/contact" className={cls}>Contact</NavLink>
+        </nav>
+
+        {/* phones and tablets */}
+        <button
+          className={"menu-btn" + (menu ? " open" : "")}
+          onClick={() => setMenu((m) => !m)}
+          aria-label={menu ? "Close menu" : "Open menu"}
+          aria-expanded={menu}
+        >
+          {menu ? <CloseIcon size={26} /> : <MenuIcon size={28} />}
+        </button>
 
         {/* sun icon + the cord hanging from it (click the tag = light switch) */}
         <div className="sun-wrap">
@@ -99,6 +125,24 @@ export default function Navbar() {
             <span className="tag-body">Happy in feauture</span>
           </button>
         </div>
+      </div>
+
+      <nav className={"mobile-menu" + (menu ? " show" : "")} aria-hidden={!menu}>
+        <NavLink to="/" end className={cls}>Home</NavLink>
+        <button className={"m-tools" + (toolsActive || toolsOpen ? " on" : "")} onClick={() => setToolsOpen((o) => !o)} aria-expanded={toolsOpen}>
+          Tools <ChevronDown size={18} />
+        </button>
+        <div className={"m-sub" + (toolsOpen ? " show" : "")}>
+          {TOOLS.map((t) => (
+            <Link key={t.title} to={t.to}>
+              <span className="t-ico">{t.icon}</span>
+              <span className="t-txt"><b>{t.title}</b><small>{t.sub}</small></span>
+            </Link>
+          ))}
+        </div>
+        <NavLink to="/how-it-works" className={cls}>How it Works</NavLink>
+        <NavLink to="/docs" className={cls}>Docs</NavLink>
+        <NavLink to="/contact" className={cls}>Contact</NavLink>
       </nav>
     </header>
   );

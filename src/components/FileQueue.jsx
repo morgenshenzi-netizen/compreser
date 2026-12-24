@@ -32,11 +32,12 @@ export default function FileQueue({ q, verb = "Compressing" }) {
                 </div>
                 <div className="sizes">
                   {fmtSize(i.file.size)} <ArrowRight size={20} /> {i.result ? fmtSize(i.result.compressedSize) : "—"}
-                  {i.result && (
-                    <em> (-{Math.max(0, Math.round((1 - i.result.compressedSize / i.result.originalSize) * 100))}%)</em>
-                  )}
+                  {i.result && (() => {
+                    const pct = Math.round((1 - i.result.compressedSize / i.result.originalSize) * 100);
+                    return pct >= 0 ? <em> (-{pct}%)</em> : <em className="up"> (+{Math.abs(pct)}%)</em>;
+                  })()}
                 </div>
-                                {i.status === "working" && <div className="bar"><div style={{ width: i.progress + "%" }} /></div>}
+                {i.status === "working" && <div className="bar"><div style={{ width: i.progress + "%" }} /></div>}
                 {i.status === "done" && <span className="badge ok">Completed</span>}
                 {i.status === "error" && <span className="badge bad">{i.error}</span>}
               </div>

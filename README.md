@@ -17,6 +17,8 @@ Open http://localhost:5173  (only one terminal is needed now, there is no server
    Build command `npm run build`, Output directory `dist` (already set in `vercel.json`).
 3. Press **Deploy**. Every `git push` updates the site.
 
+The layout is responsive: phones and tablets get a menu button (hamburger) instead of the top links.
+
 ## Things you can change
 - `src/config.js`
   - `CHRISTMAS`: Santa hat + snow ("auto" = Dec 1 - Jan 6, true = always, false = never)
